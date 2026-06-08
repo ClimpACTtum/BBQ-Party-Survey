@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grillparty Shopping Game</title>
+    <style>
+        :root {
+            --primary: #2E7D32;
+            --primary-dark: #1B5E20;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #212529;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 15px; display: flex; justify-content: center; }
+        .container { max-width: 900px; width: 100%; background: var(--card-bg); padding: 25px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        
+        .header-status { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: bold; font-size: 1.1em; }
+        .budget-bar { width: 100%; height: 16px; background: #e9ecef; border-radius: 10px; margin-bottom: 25px; overflow: hidden; border: 1px solid #dee2e6; }
+        .budget-fill { height: 100%; background: #4CAF50; width: 100%; transition: width 0.3s ease; }
+        .budget-low { background: #dc3545; }
+
+        .hidden { display: none; }
+        h1 { margin-bottom: 20px; color: #111; text-align: center; font-size: 1.8em; }
+        h2 { margin-bottom: 20px; color: #333; text-align: center; font-size: 1.5em; }
+        p { line-height: 1.6; margin-bottom: 25px; color: #495057; }
+        blockquote { background: #fff3cd; border-left: 5px solid #ffc107; padding: 15px; margin-bottom: 25px; border-radius: 4px; }
+        
+        button { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 1em; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        button:hover { background: var(--primary-dark); }
+        button:disabled { background: #ced4da; color: #6c757d; cursor: not-allowed; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 25px; }
+        @media(min-width: 750px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+
+        .option-card { border: 2px solid #dee2e6; border-radius: 14px; overflow: hidden; cursor: pointer; transition: all 0.2s; background: #fff; position: relative; display: flex; flex-direction: column; }
+        .option-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); }
+        .option-card.selected { border-color: var(--primary); background-color: #f1f8e9; box-shadow: 0 0 0 2px var(--primary); }
+        
+        .option-letter { position: absolute; top: 12px; left: 12px; font-weight: bold; background: rgba(255,255,255,0.9); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9em; box-shadow: 0 2px 5px rgba(0,0,0,0.15); z-index: 2; }
+        
+        .product-img { width: 100%; height: 140px; object-fit: contain; border-bottom: 1px solid #dee2e6; }
+        .card-body { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+        .price { font-size: 1.5em; font-weight: bold; margin-bottom: 12px; color: #000; }
+        
+        .labels-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 60px; align-items: center; }
+        
+        .badge-none { color: #6c757d; font-style: italic; font-size: 0.9em; }
+        .badge-bio { background: #78B82A; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75em; font-weight: bold; border: 1px solid #629920; }
+        .badge-wwf { background: #000000; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75em; font-weight: bold; letter-spacing: 1px; }
+        .badge-fairtrade { background: #000000; color: #00B2D6; padding: 4px 8px; border-radius: 4px; font-size: 0.75em; font-weight: bold; border: 1px solid #333; }
+        .badge-fairtrade span { color: #A4C639; }
+        .badge-regional { background: #00A1E6; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75em; font-weight: bold; }
+        
+        .score-box { padding: 3px 6px; border-radius: 3px; font-weight: bold; color: white; font-size: 0.75em; display: inline-block; }
+        .score-a { background: #1B5E20; }
+        .score-b { background: #4CAF50; }
+        .score-c { background: #FFEB3B; color: black; }
+        
+        .halt-box { border: 2px solid #00A1E6; color: #00A1E6; font-weight: bold; padding: 2px 6px; font-size: 0.75em; border-radius: 4px; background: white; }
+        .halt-box-4 { border: 2px solid #1B5E20; color: #1B5E20; font-weight: bold; padding: 2px 6px; font-size: 0.75em; border-radius: 4px; background: white; }
+
+        .skip-container { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; text-align: center; }
+        .skip-btn { background: #6c757d; }
+        .skip-btn:hover { background: #5a6268; }
+        .skip-btn.selected { background: #dc3545; }
+        .reason-box { margin-top: 15px; width: 100%; height: 80px; padding: 10px; border-radius: 6px; border: 1px solid #ced4da; resize: none; font-size: 0.95em; }
+
+        .nav-actions { display: flex; justify-content: space-between; margin-top: 20px; }
+        .summary-item { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #dee2e6; }
+        .summary-total { font-size: 1.4em; font-weight: bold; margin-top: 20px; display: flex; justify-content: space-between; color: var(--primary-dark); }
+	.badge-img { height: 60px !important; width: auto !important; margin: 4px; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="game-header" class="hidden">
+        <div class="header-status">
+            <span id="progress-text">Product 1 of 5</span>
+            <span>Remaining Budget: <span id="budget-text">30.00</span>€</span>
+        </div>
+        <div class="budget-bar">
+            <div id="budget-fill" class="budget-fill"></div>
+        </div>
+    </div>
+
+    <div id="intro-screen">
+        <h1>Plan Your Grillparty! 🍢</h1>
+        <p>Welcome! You are organizing a barbecue party and need to buy exactly <strong>5 items</strong>. You have a strict total budget of <strong>30€</strong>. Any money you don't spend is saved!</p>
+        <p>For each item, you will see 6 options (A to F). Choose the option you would realistically buy.</p>
+        <blockquote>
+            <strong>Important Note:</strong> If you have personal restrictions (e.g.vegan, vegetarian, allergy or do not drink alcohol) please <strong>still select an option</strong> by imagining it represents a suitable alternative (e.g., vegan meat or alcohol-free wine).
+        </blockquote>
+        <p>If you absolutely do not want any version of the product, you can select "I don't want to buy any of these options" and provide a brief explanation.</p>
+        <div style="text-align: center; margin-top: 30px;">
+            <button onclick="startGame()">Start Shopping</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <h2 id="category-title">Category Name</h2>
+        
+        <div id="options-grid" class="grid"></div>
+
+        <div class="skip-container">
+            <button id="skip-button" class="skip-btn" onclick="selectSkip()">I don't want to buy any of these options</button>
+            <div id="reason-container" class="hidden">
+                <textarea id="skip-reason" class="reason-box" placeholder="Please tell us why you prefer not to buy this product..."></textarea>
+            </div>
+        </div>
+
+        <div class="nav-actions">
+            <button id="prev-button" onclick="prevCategory()" disabled>&larr; Back</button>
+            <button id="next-button" onclick="nextCategory()" disabled>Next Product &rarr;</button>
+        </div>
+    </div>
+
+    <div id="summary-screen" class="hidden">
+        <h1>Thank You for Participating! 🎉</h1>
+        <p>Your choices have been locked in. Here is your shopping cart:</p>
+        <div id="summary-list"></div>
+        <div id="summary-total" class="summary-total"></div>
+        <p style="margin-top: 30px; text-align: center; font-style: italic; color: #6c757d;">
+            You can now close this tab.
+        </p>
+    </div>
+</div>
+
+<script>
+    const labelImages = {
+        'Bio': 'https://agriculture.ec.europa.eu/sites/default/files/styles/embed_medium/public/2019-06/eu-organic-logo-600x400_0.png?itok=oEqKs6cw',
+        'WWF': 'https://www.geneve-int.ch/sites/default/files/styles/scale_450x450/public/2021-06/WWF-logo.png?itok=rpsFlpzt',
+        'Fairtrade': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Fairtrade_Certification_Mark.svg/1280px-Fairtrade_Certification_Mark.svg.png',
+        'Haltungsform 4': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSsmQZs3KmPNM83PCkvb85L6EhplN8DyzhM4w&s',
+        'Haltungsform 2': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScau0abn6Jc7g_n5p5dbuTJAdTWWjpuyTbxA&s',
+        'Planet Score: A': 'https://sojade.eu/wp-content/uploads/2023/05/en-a-aaa-exp.png',
+        'Planet Score: B': 'https://www.ecoviaint.com/wp-content/uploads/2023/06/Planet_Score.jpeg',
+        'Planet Score: C': 'https://www.vegetable.fr/wp-content/uploads/2022/02/C-DDB-vin-conventionnel.jpg',
+        'Regional': 'https://images.tagesschau.de/image/a985ff4f-3274-43f5-9add-814b87b8c5bd/AAABld-u-u4/AAABnSSvrFg/16x9-big/herkunftszeichen-deutschland-100.jpg?width=960',
+        'Climate Score A': 'https://sojade.eu/wp-content/uploads/2023/05/en-a-aaa-exp.png',
+        'Climate Score B': 'https://www.ecoviaint.com/wp-content/uploads/2023/06/Planet_Score.jpeg',
+        'Climate Score C': 'https://www.vegetable.fr/wp-content/uploads/2022/02/C-DDB-vin-conventionnel.jpg'
+    }; 
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // Beim Laden der Seite sofort mischen
+    document.addEventListener("DOMContentLoaded", function() {
+        gameData.forEach(cat => cat.options = shuffleArray(cat.options));
+    });
+
+    function sendResults(data) {
+        fetch('https://formspree.io/f/xykawpwj', { 
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+    }
+
+    function renderLabelBadges(labelsArray) {
+       let html = '';
+        labelsArray.forEach(label => {
+            if (label !== 'kein Label') {
+                const parts = label.split(' + ');
+                parts.forEach(part => {
+                    const clean = part.trim();
+                    if (labelImages[clean]) {
+                        html += `<img src="${labelImages[clean]}" class="badge-img" title="${clean}">`;
+                    }
+                });
+            }
+        });
+        return html;
+    }
+
+    const gameData = [
+        { category: "Potatoes", image: "https://aima-online.de/cdn/shop/files/Kartoffelnfestkochend2_5kg.png?v=1746532995", options: [{ letter: 'A', price: 2.49, labels: ['kein Label'] }, { letter: 'B', price: 2.79, labels: ['Climate Score C'] }, { letter: 'C', price: 3.09, labels: ['Bio'] }, { letter: 'D', price: 3.29, labels: ['Bio + Regional'] }, { letter: 'E', price: 3.19, labels: ['Climate Score A'] }, { letter: 'F', price: 3.59, labels: ['Bio + Regional + WWF'] }] },
+        { category: "Meat", image: "https://st2.depositphotos.com/3414819/7535/i/450/depositphotos_75353919-stock-photo-packaging-for-meat.jpg", options: [{ letter: 'A', price: 6.99, labels: ['kein Label'] }, { letter: 'B', price: 8.49, labels: ['Climate Score C'] }, { letter: 'C', price: 9.49, labels: ['Climate Score A'] }, { letter: 'D', price: 7.49, labels: ['Haltungsform 2'] }, { letter: 'E', price: 10.49, labels: ['Regional + Bio'] }, { letter: 'F', price: 9.99, labels: ['Bio + Haltungsform 4'] }] },
+        { category: "Wine", image: "https://thumbs.dreamstime.com/b/rotwein-flasche-ohne-etikett-auf-wei%C3%9Fem-hintergrund-schatten-isoliert-254419878.jpg", options: [{ letter: 'A', price: 3.99, labels: ['kein Label'] }, { letter: 'B', price: 7.49, labels: ['Bio'] }, { letter: 'C', price: 5.99, labels: ['WWF'] }, { letter: 'D', price: 9.29, labels: ['Fairtrade + Bio'] }, { letter: 'E', price: 8.49, labels: ['Planet Score: A'] }, { letter: 'F', price: 8.99, labels: ['Regional + Bio'] }] },
+        { category: "Ketchup", image: "https://as1.ftcdn.net/jpg/02/05/20/02/1000_F_205200298_PC1dPrXPoWe3JQuOKul9FYOWcLTTUEkk.jpg", options: [{ letter: 'A', price: 1.49, labels: ['kein Label'] }, { letter: 'B', price: 2.99, labels: ['Climate Score A'] }, { letter: 'C', price: 2.29, labels: ['WWF + Bio'] }, { letter: 'D', price: 2.09, labels: ['Bio'] }, { letter: 'E', price: 2.29, labels: ['Fairtrade'] }, { letter: 'F', price: 2.59, labels: ['Bio + Fairtrade + Regional'] }] },
+        { category: "Ice Cream", image: "https://kdwpack.com/wp-content/uploads/2023/12/Ice-Cream-Pouch.jpg", options: [{ letter: 'A', price: 2.49, labels: ['kein Label'] }, { letter: 'B', price: 3.19, labels: ['Bio'] }, { letter: 'C', price: 3.29, labels: ['WWF + Bio'] }, { letter: 'D', price: 3.39, labels: ['Fairtrade'] }, { letter: 'E', price: 4.20, labels: ['Planet Score: A'] }, { letter: 'F', price: 4.29, labels: ['Bio + Fairtrade + Regional'] }] }
+    ];
+
+    let currentStep = 0;
+    let budget = 30.00;
+    let history = []; 
+
+    function startGame() {
+        document.getElementById('intro-screen').classList.add('hidden');
+        document.getElementById('game-header').classList.remove('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        loadCategory();
+    }
+
+    function loadCategory() {
+        const data = gameData[currentStep];
+        document.getElementById('progress-text').innerText = `Product ${currentStep + 1} of 5`;
+        document.getElementById('category-title').innerText = data.category;
+        
+        const grid = document.getElementById('options-grid');
+        grid.innerHTML = '';
+        
+        data.options.forEach(opt => {
+            const card = document.createElement('div');
+            card.className = 'option-card';
+            card.id = `opt-${opt.letter}`;
+            card.onclick = () => selectOption(opt);
+            card.innerHTML = `<div class="option-letter">${opt.letter}</div><img class="product-img" src="${data.image}"><div class="card-body"><div class="price">${opt.price.toFixed(2)} €</div><div class="labels-container">${renderLabelBadges(opt.labels)}</div></div>`;
+            grid.appendChild(card);
+        });
+
+        document.getElementById('next-button').disabled = true;
+        document.getElementById('prev-button').disabled = (currentStep === 0);
+        document.getElementById('skip-button').classList.remove('selected');
+        document.getElementById('reason-container').classList.add('hidden');
+    }
+
+    function selectOption(opt) {
+        window.tempSelection = { type: 'buy', price: opt.price, letter: opt.letter, labels: opt.labels };
+        document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        document.getElementById(`opt-${opt.letter}`).classList.add('selected');
+        document.getElementById('skip-button').classList.remove('selected');
+        document.getElementById('reason-container').classList.add('hidden');
+        document.getElementById('next-button').disabled = false;
+    }
+
+    function selectSkip() {
+        window.tempSelection = { type: 'skip', price: 0, reason: '' };
+        document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        document.getElementById('skip-button').classList.add('selected');
+        document.getElementById('reason-container').classList.remove('hidden');
+        document.getElementById('next-button').disabled = false;
+    }
+
+    function nextCategory() {
+        if (window.tempSelection.type === 'skip') {
+            const reason = document.getElementById('skip-reason').value.trim();
+            if(!reason) { alert("Please provide a reason."); return; }
+            window.tempSelection.reason = reason;
+        }
+
+        if (budget - window.tempSelection.price < 0) {
+            alert("Nicht genug Budget! Bitte wähle eine günstigere Option oder gehe zurück.");
+            return;
+        }
+
+        budget -= window.tempSelection.price;
+        history.push({ ...window.tempSelection, category: gameData[currentStep].category });
+        
+        currentStep++;
+        if (currentStep < gameData.length) loadCategory();
+        else showSummary();
+        updateBudget();
+    }
+
+    function prevCategory() {
+        currentStep--;
+        const last = history.pop();
+        budget += last.price;
+        loadCategory();
+        updateBudget();
+    }
+
+    function updateBudget() {
+        document.getElementById('budget-text').innerText = budget.toFixed(2);
+        const bar = document.getElementById('budget-fill');
+        bar.style.width = Math.max(0, (budget / 30) * 100) + '%';
+        bar.className = budget < 5 ? 'budget-fill budget-low' : 'budget-fill';
+    }
+
+function showSummary() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('game-header').classList.add('hidden');
+        document.getElementById('summary-screen').classList.remove('hidden');
+
+        // Daten vorbereiten und senden
+        const exportData = {
+            Teilnehmer: "Grill-Umfrage",
+            Budget_Rest: budget.toFixed(2),
+            Historie: history
+        };
+        sendResults(exportData);
+
+        const list = document.getElementById('summary-list');
+        list.innerHTML = '';
+        
+        history.forEach(h => {
+            // Deine Anzeige-Logik hier...
+            list.innerHTML += `<div class="summary-item">
+                <div><strong>${h.category}</strong><br>
+                <small>${h.type === 'buy' ? 'Option ' + h.letter : 'Skipped: ' + h.reason}</small></div>
+                <div><strong>${h.price.toFixed(2)} €</strong></div>
+            </div>`;
+        });
+        
+        document.getElementById('summary-total').innerHTML = `
+            <div>Total Spent: ${(30 - budget).toFixed(2)} €</div>
+            <div>Remaining: ${budget.toFixed(2)} €</div>`;
+    }</script>
+</body>
+</html>
